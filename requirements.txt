@@ -1,0 +1,5 @@
+tensorflow>=2.13
+keras-tuner>=1.4.7
+flask>=3.0.0
+pillow>=10.0.0
+numpy>=1.24.0

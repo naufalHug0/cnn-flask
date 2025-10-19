@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CNN Animal Image Classifier</title>
+    <style>
+      :root {
+        --cream: #F9F5F0;
+        --sand:  #F2EAD3;
+        --orange:#F4991A;
+        --green: #344F1F;
+        --shadow: 0 6px 20px rgba(52,79,31,0.15);
+        --radius: 22px;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--cream);
+        font-family: "Comic Neue", "Poppins", "Baloo 2", ui-sans-serif, system-ui;
+        color: var(--green);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 30px;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 880px;
+        background: var(--sand);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 2rem;
+        display: grid;
+        gap: 1.5rem;
+        border: 3px solid var(--green);
+      }
+
+      h1 {
+        text-align: center;
+        font-weight: 800;
+        font-size: 2rem;
+        margin: 0;
+        color: var(--green);
+      }
+
+      .sub {
+        text-align: center;
+        color: var(--orange);
+        font-size: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      form {
+        display: grid;
+        gap: 1rem;
+        justify-items: center;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .btn {
+        background: var(--orange);
+        color: white;
+        font-weight: 700;
+        border: 3px solid var(--green);
+        border-radius: 999px;
+        padding: 0.7rem 1.4rem;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 0 var(--green);
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 0 var(--green);
+      }
+      .btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 var(--green);
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      #preview {
+        display: none;
+        text-align: center;
+      }
+      #preview img {
+        max-width: 100%;
+        border-radius: var(--radius);
+        border: 3px solid var(--green);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+      }
+      #previewMeta {
+        margin-top: .4rem;
+        color: var(--green);
+        font-weight: 600;
+      }
+
+      .error {
+        background: #ffe8e8;
+        border: 2px dashed var(--orange);
+        border-radius: var(--radius);
+        padding: 1rem;
+        text-align: center;
+        font-weight: 700;
+        color: var(--orange);
+      }
+
+      .result {
+        background: var(--cream);
+        border: 3px solid var(--green);
+        border-radius: var(--radius);
+        padding: 1rem 1.2rem;
+        box-shadow: var(--shadow);
+      }
+
+      .pred-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: .5rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+
+      progress {
+        appearance: none;
+        width: 100%;
+        height: 18px;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: .6rem;
+      }
+      progress::-webkit-progress-bar {
+        background: #fff;
+        border-radius: 999px;
+        border: 2px solid var(--green);
+      }
+      progress::-webkit-progress-value {
+        background: linear-gradient(90deg, var(--orange), var(--green));
+        border-radius: 999px;
+      }
+
+      footer {
+        text-align: center;
+        font-size: .9rem;
+        color: var(--green);
+        opacity: .8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>🐾 CNN Animal Image Classifier 🐾</h1>
+      <div class="sub">Pilih gambar hewan atau ambil foto langsung!</div>
+
+      <form id="uploadForm" method="POST" enctype="multipart/form-data">
+        <div class="btn-group">
+          <label for="fileInput" class="btn">📁 Pilih Gambar</label>
+          <input id="fileInput" class="file-input" type="file" name="image" accept="image/*" />
+
+          <label for="cameraInput" class="btn">📸 Gunakan Kamera</label>
+          <input id="cameraInput" class="file-input" type="file" name="image" accept="image/*" capture="environment" />
+
+          <button class="btn" type="submit">Prediksi</button>
+        </div>
+      </form>
+
+      <div id="preview">
+        <h3>Preview Gambar</h3>
+        <img id="previewImg" alt="preview" />
+        <div id="previewMeta"></div>
+      </div>
+
+      {% if error %}
+        <div class="error">{{ error }}</div>
+      {% endif %}
+
+      {% if image_data %}
+        <div class="result">
+          <h3>📷 Gambar yang diunggah</h3>
+          <img src="data:image/png;base64,{{ image_data }}" alt="uploaded" style="border-radius:var(--radius);max-width:100%;margin-top:.4rem;" />
+        </div>
+      {% endif %}
+
+      {% if predictions %}
+        <div class="result">
+          <h3>Hasil Prediksi</h3>
+          {% for p in predictions %}
+            <div class="pred-row">
+              <div>{{ p.label }}</div>
+              <div>{{ '%.2f'|format(p.prob*100) }}%</div>
+            </div>
+            <progress max="1" value="{{ p.prob }}"></progress>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <script>
+      const fileInput = document.getElementById('fileInput');
+      const cameraInput = document.getElementById('cameraInput');
+      const previewBox = document.getElementById('preview');
+      const previewImg = document.getElementById('previewImg');
+      const previewMeta = document.getElementById('previewMeta');
+      const form = document.getElementById('uploadForm');
+
+      function bytesToSize(b) {
+        if (!b) return '';
+        const k=1024,sizes=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(k));
+        return (b/Math.pow(k,i)).toFixed(1)+' '+sizes[i];
+      }
+
+      function showPreview(file) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        previewImg.onload = () => URL.revokeObjectURL(url);
+        previewImg.src = url;
+        previewMeta.textContent = `${file.name || 'camera'} • ${bytesToSize(file.size)}`;
+        previewBox.style.display = 'block';
+      }
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+          cameraInput.value = '';
+          showPreview(fileInput.files[0]);
+        }
+      });
+      cameraInput.addEventListener('change', () => {
+        if (cameraInput.files.length) {
+          fileInput.value = '';
+          showPreview(cameraInput.files[0]);
+        }
+      });
+
+      form.addEventListener('submit', e => {
+        if ((!fileInput.files.length) && (!cameraInput.files.length)) {
+          e.preventDefault();
+          alert('Silakan pilih gambar atau ambil foto terlebih dahulu!');
+        }
+      });
+    </script>
+  </body>
+</html>
